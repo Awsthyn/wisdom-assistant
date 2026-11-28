@@ -4,7 +4,7 @@ A study assistant for the five wisdom books of the World English Bible — Job, 
 Proverbs, Ecclesiastes and Song of Songs — with semantic search, RAG chat that cites
 verses, a tool-calling agent and an MCP server.
 
-> Status: in development. Ingestion, search, RAG chat, the tool-calling agent, the MCP server, the public-demo protection (rate limit, caches, quota status), the evals and the Render deployment (Docker, render.yaml) are done; the web UI comes next.
+> Status: in development. Ingestion, search, RAG chat, the tool-calling agent, the MCP server, the public-demo protection (rate limit, caches, quota status), the evals, the Render deployment (Docker, render.yaml) and the web UI are done; the Vercel deployment comes next.
 
 ## Stack
 
@@ -338,6 +338,35 @@ claude mcp add wisdom-assistant --scope user -- uv --directory C:\path\to\wisdom
 
 Run `claude mcp list` to check that it connects. Use `--scope project` instead to
 share the server through a `.mcp.json` file in a repository.
+
+## Web UI
+
+[web/](web/) is a Next.js (App Router, TypeScript strict, Tailwind, shadcn/ui) app with
+three tabs: **Search** (semantic or exact-reference search, optionally in one book),
+**Ask** (the grounded chat) and **Deep study** (the agent, with a timeline of its tool
+calls). Answers stream in; once the `citations` event arrives, each `[Book C:V]`
+becomes a link to the chapter with the verse text in a tooltip, discarded citations
+are struck out ("not found in retrieved passages"), and texts from outside the five
+books carry a "cross reference · outside the wisdom corpus" badge. The source passages
+sit beside the answer (below it on mobile). The page pings `/health` on load to wake
+the API ("waking up the server") and shows the quota banner, rate-limit waits and
+`no_results` notices. The cached example questions appear as "instant" chips.
+
+The browser never calls the API directly: route handlers in `web/src/app/api/*` proxy
+every request server-side (the API URL and secret stay on the server) and pass event
+streams through unbuffered. Because all proxied requests reach the API from the
+frontend's servers, the proxy forwards the visitor's IP in `X-Forwarded-For` together
+with `X-Proxy-Secret`; the API trusts that IP only when the secret matches its
+`PROXY_SECRET`. Set the same random value on both sides, e.g. from
+`python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+
+```sh
+cd web
+cp .env.example .env.local   # API_URL=http://localhost:8000, PROXY_SECRET=...
+npm install && npm run dev
+```
+
+The book filter comes from `GET /api/v1/corpus`, which serves `CORPUS_BOOKS`.
 
 ## Deploy
 

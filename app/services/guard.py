@@ -95,9 +95,13 @@ def client_key(
     trusted_hops: int,
     *,
     edge_client_ip: str | None = None,
+    proxied_client_ip: str | None = None,
 ) -> str:
     """The rate-limit identity of a request.
 
+    `proxied_client_ip` is the visitor address sent by our own frontend proxy, which
+    the caller has already authenticated (shared secret); it wins over everything,
+    because requests through that proxy all come from the proxy's own addresses.
     `edge_client_ip` is the value of a header that the edge proxy always overwrites
     with the address it saw (Cloudflare's `CF-Connecting-IP`, in front of Render);
     when it holds a valid address it wins. Otherwise: proxies append the address
@@ -106,6 +110,8 @@ def client_key(
     client sent. Unparseable values fall back to the socket peer.
     """
     candidates: list[str] = []
+    if proxied_client_ip:
+        candidates.append(proxied_client_ip)
     if edge_client_ip:
         candidates.append(edge_client_ip)
     if trusted_hops > 0 and forwarded_for:

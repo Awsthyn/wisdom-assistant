@@ -367,3 +367,32 @@ async def test_client_ip_header_separates_visitors_behind_one_proxy(
         )
 
     assert [first.status_code, second.status_code, again.status_code] == [200, 200, 429]
+
+
+async def test_proxy_secret_gates_the_forwarded_visitor_ip(
+    demo_sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """Protects the web proxy path; rejects one shared budget or trusting an unsigned header."""
+    demo = _Demo(demo_sessions, FakeProvider(), rate_limit=1)
+    demo.app.dependency_overrides[get_settings_dep] = lambda: make_settings(
+        rate_limit_per_hour=1, client_ip_header="CF-Connecting-IP", proxy_secret="s3cret"
+    )
+    vercel = {"CF-Connecting-IP": "76.76.21.9"}  # every proxied request comes from Vercel
+
+    async def ask(n: int, visitor: str, secret: str) -> int:
+        headers = {**vercel, "X-Forwarded-For": visitor, "X-Proxy-Secret": secret}
+        response = await client.post(
+            "/api/v1/chat", json={"question": f"off-topic {n}"}, headers=headers
+        )
+        return response.status_code
+
+    async with demo.client() as client:
+        statuses = [
+            await ask(1, "198.51.100.1", "s3cret"),
+            await ask(2, "198.51.100.2", "s3cret"),  # another visitor: own budget
+            await ask(3, "198.51.100.1", "s3cret"),  # same visitor again: limited
+            await ask(4, "198.51.100.3", "wrong"),  # unsigned: keyed by the Vercel IP
+            await ask(5, "198.51.100.4", "wrong"),  # ...so it shares that one budget
+        ]
+
+    assert statuses == [200, 200, 429, 200, 429]

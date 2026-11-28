@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import Settings, get_settings
 from app.dependencies import AppResources
-from app.routers import agent, chat, examples, health, search
+from app.routers import agent, chat, corpus, examples, health, search
 
 DESCRIPTION = """
 Study assistant for the five wisdom books of the World English Bible
@@ -52,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(chat.router)
     app.include_router(agent.router)
     app.include_router(examples.router)
+    app.include_router(corpus.router)
     return app
 
 

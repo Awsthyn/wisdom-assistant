@@ -149,3 +149,32 @@ def test_edge_client_ip_header_takes_precedence(edge: str | None, expected: str)
     forwarded = "203.0.113.9, 104.22.17.40"  # client-sent entry, then the Cloudflare edge
 
     assert client_key(forwarded, "10.29.78.1", 1, edge_client_ip=edge) == expected
+
+
+def test_proxied_client_ip_wins_over_edge_and_forwarded() -> None:
+    """Protects visitors behind the web proxy; rejects keying them by the proxy's own IP."""
+    assert (
+        client_key(
+            "198.51.100.5, 76.76.21.9",
+            "10.29.78.1",
+            1,
+            edge_client_ip="76.76.21.9",  # Cloudflare sees the Vercel function, not the visitor
+            proxied_client_ip="198.51.100.5",
+        )
+        == "198.51.100.5"
+    )
+
+
+def test_corpus_endpoint_lists_the_five_books() -> None:
+    """Protects the UI's book filter; rejects a list that drifts from CORPUS_BOOKS."""
+    response = TestClient(create_app(make_settings())).get("/api/v1/corpus")
+
+    assert response.json() == {
+        "books": [
+            {"osis": "Job", "name": "Job"},
+            {"osis": "Ps", "name": "Psalms"},
+            {"osis": "Prov", "name": "Proverbs"},
+            {"osis": "Eccl", "name": "Ecclesiastes"},
+            {"osis": "Song", "name": "Song of Songs"},
+        ]
+    }

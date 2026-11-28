@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     # precedence over X-Forwarded-For. On Render (behind Cloudflare): CF-Connecting-IP.
     # Leave empty where no such proxy is in front, or clients could spoof it.
     client_ip_header: str = ""
+    # Shared with the Next.js proxy (web/): requests that carry it in X-Proxy-Secret
+    # are trusted to name the visitor first in X-Forwarded-For. Empty disables it.
+    proxy_secret: SecretStr | None = None
     # Cached answers and query embeddings are reused for this many days.
     cache_ttl_days: int = Field(default=30, ge=1)
     # Gemini's free-tier daily quota resets at midnight Pacific time.
