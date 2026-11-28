@@ -1,0 +1,10 @@
+# Only what the API needs at runtime goes into the image.
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!alembic.ini
+!alembic/
+!app/
+**/__pycache__/
+**/*.py[cod]

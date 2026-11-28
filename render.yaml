@@ -1,0 +1,41 @@
+# Render Blueprint for the API (Dashboard > New > Blueprint, pick this repo).
+# Secrets use `sync: false`: Render asks for them when the Blueprint is created and
+# never reads them from this file.
+services:
+  - type: web
+    name: wisdom-assistant-api
+    runtime: docker
+    plan: free
+    # Closest Render region to the Neon database (AWS us-east-2, Ohio).
+    region: ohio
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      # Secrets (entered in the dashboard)
+      - key: DATABASE_URL # pooled Neon URL (host ends in -pooler), used by the API
+        sync: false
+      - key: DATABASE_URL_DIRECT # direct Neon URL, used by `alembic upgrade head` at start
+        sync: false
+      - key: GEMINI_API_KEY # always required: embeddings come from Gemini
+        sync: false
+      - key: ANTHROPIC_API_KEY # optional, only with LLM_PROVIDER=anthropic
+        sync: false
+      - key: CORS_ORIGINS # the Vercel frontend URL(s), comma-separated
+        sync: false
+      # Plain settings
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_CHAT_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_EMBED_MODEL
+        value: gemini-embedding-001
+      - key: RATE_LIMIT_PER_HOUR
+        value: "10"
+      - key: TRUSTED_PROXY_HOPS # Render's proxy appends the client IP to X-Forwarded-For
+        value: "1"
+      - key: CACHE_TTL_DAYS
+        value: "30"
+      - key: QUOTA_RESET_TIMEZONE
+        value: America/Los_Angeles

@@ -4,7 +4,7 @@ A study assistant for the five wisdom books of the World English Bible — Job, 
 Proverbs, Ecclesiastes and Song of Songs — with semantic search, RAG chat that cites
 verses, a tool-calling agent and an MCP server.
 
-> Status: in development. Ingestion, search, RAG chat, the tool-calling agent, the MCP server, the public-demo protection (rate limit, caches, quota status) and the evals are done; the web UI comes next.
+> Status: in development. Ingestion, search, RAG chat, the tool-calling agent, the MCP server, the public-demo protection (rate limit, caches, quota status), the evals and the Render deployment (Docker, render.yaml) are done; the web UI comes next.
 
 ## Stack
 
@@ -335,6 +335,55 @@ claude mcp add wisdom-assistant --scope user -- uv --directory C:\path\to\wisdom
 
 Run `claude mcp list` to check that it connects. Use `--scope project` instead to
 share the server through a `.mcp.json` file in a repository.
+
+## Deploy
+
+The API runs on **Render Free** as a Docker web service; the database is the same Neon
+instance the data was loaded into. Ingestion never runs on Render.
+
+**Image** ([Dockerfile](Dockerfile)): multi-stage build with uv (locked, no dev
+dependencies, bytecode compiled), a `python:3.12-slim` runtime without uv or build
+tools, a non-root user, and the port taken from `PORT`. Render Free has no pre-deploy
+command, so the container runs `alembic upgrade head` (a no-op when the schema is
+current) and then starts one uvicorn worker; if the migration fails, the server does
+not start. Measured locally with a 512 MB limit: the image is 274 MB on disk, the
+process uses about 160 MiB idle and 165 MiB while streaming a `/chat` answer.
+
+```sh
+docker build -t wisdom-assistant-api .
+docker run --rm -p 10000:10000 -e PORT=10000 --env-file .env.docker wisdom-assistant-api
+```
+
+(`--env-file` does not strip quotes, so use a copy of `.env` with unquoted values.)
+
+**Render** ([render.yaml](render.yaml)): Dashboard > New > Blueprint, pick this repo.
+It creates the free web service in Ohio (next to Neon's us-east-2), with health checks
+on `/health`, and asks for the secrets: `DATABASE_URL` (pooled), `DATABASE_URL_DIRECT`
+(for the migration), `GEMINI_API_KEY`, optionally `ANTHROPIC_API_KEY`, and
+`CORS_ORIGINS` (the frontend URL). After the first deploy, fill the answer cache for
+the example questions from your machine: `uv run python -m app.scripts.warm_cache`.
+
+**Streaming through Render's proxy:** SSE responses carry `Cache-Control: no-cache` and
+`X-Accel-Buffering: no`, and a `: ping` comment is sent every 15 s while the model is
+thinking, so the proxy neither buffers the stream nor drops an idle connection.
+
+### Free-tier limitations
+
+- **Cold starts.** Render Free spins the service down after 15 minutes without
+  traffic. The next request waits for the container to start, the migration check and
+  Neon to resume (Neon also suspends idle computes), which can take up to a minute.
+- **Small instance.** 512 MB of RAM and a fraction of a CPU: one worker, no
+  background jobs. Monthly free instance hours are limited per workspace.
+- **Ephemeral disk.** Nothing is written locally; rate limits, caches and the quota
+  status live in Postgres, so they survive restarts and redeploys.
+- **No pre-deploy step.** Migrations run at container start (above), and data loading
+  happens from a developer machine with `app.scripts.ingest`.
+- **Gemini free quota.** Low daily limits; when they run out, `/health` reports
+  `llm_quota: exhausted` and only cached answers (the warmed examples) work until the
+  daily reset. Prompts on the free tier may be used for training, so only public data
+  (the WEB text and visitors' questions) is ever sent.
+- **Neon Free.** Limited storage (the database uses about 45 MB) and compute hours;
+  while the API is awake, `/health` reads the quota status at most once a minute.
 
 ## Attributions
 
