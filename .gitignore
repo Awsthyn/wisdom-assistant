@@ -42,3 +42,6 @@ data/raw/
 Thumbs.db
 .idea/
 .vscode/
+
+# Eval runs (RESULTS.md is committed; the raw JSON is not)
+evals/results/

@@ -4,7 +4,7 @@ A study assistant for the five wisdom books of the World English Bible — Job, 
 Proverbs, Ecclesiastes and Song of Songs — with semantic search, RAG chat that cites
 verses, a tool-calling agent and an MCP server.
 
-> Status: in development. Ingestion, search, RAG chat, the tool-calling agent, the MCP server and the public-demo protection (rate limit, caches, quota status) are done; the web UI comes next.
+> Status: in development. Ingestion, search, RAG chat, the tool-calling agent, the MCP server, the public-demo protection (rate limit, caches, quota status) and the evals are done; the web UI comes next.
 
 ## Stack
 
@@ -237,6 +237,32 @@ Postgres (migration `0003`), because Render Free restarts the process and loses 
 uv run python -m app.scripts.warm_cache            # chat answers; skips cached ones
 uv run python -m app.scripts.warm_cache --agent    # agent answers too
 ```
+
+## Evals
+
+Latest results: **[evals/RESULTS.md](evals/RESULTS.md)** (recall@5, MRR and the share of
+valid citations, with a row per question).
+
+- **Retrieval.** [evals/retrieval_set.yaml](evals/retrieval_set.yaml) has 20 paraphrased
+  questions (4 per book: themes, characters, famous lines without their reference), each
+  with 1 to 3 references that must appear in the top 5 semantic-search results. A
+  reference is found when a retrieved passage shares a verse with it. Pass:
+  **recall@5 >= 0.85**; MRR is reported too.
+- **Citations.** 8 of those questions go through the real `POST /api/v1/chat`; the share
+  of citations that survive the post-generation check must be **>= 95 %**. Answers and
+  query embeddings are cached, so repeated runs cost no quota.
+
+The evals call the real Gemini API, so they are marked `eval`, excluded from the
+default `pytest` run and from CI, and run by hand:
+
+```sh
+uv run pytest -m eval          # needs GEMINI_API_KEY and DATABASE_URL; prints the tables
+uv run python -m evals.report  # writes evals/RESULTS.md from the saved results
+```
+
+On GitHub, the **Evals** workflow (`workflow_dispatch` only) does the same with the
+`GEMINI_API_KEY` and `DATABASE_URL` repository secrets and uploads `RESULTS.md` and the
+raw JSON as an artifact.
 
 ## MCP server
 

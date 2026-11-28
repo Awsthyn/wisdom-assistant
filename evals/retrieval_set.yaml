@@ -1,0 +1,85 @@
+# Retrieval eval set: natural-language questions and the corpus references that MUST
+# appear among the first 5 semantic-search results. A reference counts as found when
+# a retrieved passage (5-verse windows overlapping by 2) shares at least one verse
+# with it. Questions paraphrase the text on purpose, so they never quote the WEB.
+#
+# `citations: true` marks the 8 questions the citation eval also sends to /chat.
+
+questions:
+  # Job
+  - id: job-loss
+    question: A man who lost his children and all his wealth in one day, yet still blessed God
+    expected: [Job 1:13-22]
+    citations: true
+  - id: job-redeemer
+    question: Confidence that a defender will stand on the earth at the end, and that he will see God with his own eyes
+    expected: [Job 19:23-27]
+  - id: job-elihu
+    question: A young man who waited for his elders to finish before rebuking Job and his friends
+    expected: [Job 32:1-10]
+  - id: job-whirlwind
+    question: God asks where the man was when the foundations of the earth were laid
+    expected: [Job 38:1-11]
+    citations: true
+
+  # Psalms
+  - id: ps-heavens
+    question: The sky proclaims its maker without speech or words
+    expected: [Psalm 19:1-6]
+  - id: ps-clean-heart
+    question: A plea to be washed from sin and given a clean heart
+    expected: [Psalm 51:1-12]
+    citations: true
+  - id: ps-babylon
+    question: Exiles weeping beside foreign rivers who cannot sing their songs
+    expected: [Psalm 137:1-6]
+  - id: ps-omnipresence
+    question: There is nowhere to escape God's presence; he formed me in my mother's womb
+    expected: [Psalm 139:7-16]
+    citations: true
+
+  # Proverbs
+  - id: prov-wife
+    question: A capable wife worth far more than jewels
+    expected: [Proverbs 31:10-31]
+    citations: true
+  - id: prov-ant
+    question: Go and learn from the ant, you lazy person
+    expected: [Proverbs 6:6-11]
+  - id: prov-pride
+    question: Arrogance goes ahead of a fall
+    expected: [Proverbs 16:18]
+  - id: prov-trust
+    question: Rely on the LORD instead of your own understanding
+    expected: [Proverbs 3:5-6]
+
+  # Ecclesiastes
+  - id: eccl-seasons
+    question: There is a right moment for planting and uprooting, weeping and dancing
+    expected: [Ecclesiastes 3:1-8]
+    citations: true
+  - id: eccl-nothing-new
+    question: Generations come and go, rivers run to the sea but it is never full; nothing is new
+    expected: [Ecclesiastes 1:2-11]
+  - id: eccl-two-better
+    question: Two people are better than one, and a three-strand cord is hard to break
+    expected: [Ecclesiastes 4:9-12]
+    citations: true
+  - id: eccl-youth
+    question: Remember your creator while you are young, before old age comes
+    expected: [Ecclesiastes 12:1-7]
+
+  # Song of Songs
+  - id: song-strong-as-death
+    question: Love is as strong as death, and floods cannot put it out
+    expected: [Song of Songs 8:6-7]
+    citations: true
+  - id: song-winter-past
+    question: Winter is over, the rains are gone and flowers appear on the earth
+    expected: [Song of Songs 2:10-13]
+  - id: song-night-search
+    question: Searching the city streets at night for the one my soul loves
+    expected: [Song of Songs 3:1-4]
+  - id: song-beauty
+    question: "Praising the beloved's beauty: hair like a flock of goats, teeth like newly shorn sheep"
+    expected: [Song of Songs 4:1-7, Song of Songs 6:4-7]

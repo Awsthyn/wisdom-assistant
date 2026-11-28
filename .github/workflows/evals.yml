@@ -1,0 +1,49 @@
+name: Evals
+
+# Manual only: the evals call the real Gemini API and spend free-tier quota.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Embeddings and chat answers come from Gemini; passages, the answer cache and the
+      # embedding cache live in the Neon database the API uses (cached answers cost no quota).
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run evals
+        run: uv run pytest -m eval
+
+      - name: Write RESULTS.md
+        if: always()
+        run: uv run python -m evals.report
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: eval-results
+          path: |
+            evals/RESULTS.md
+            evals/results/
+          if-no-files-found: warn
