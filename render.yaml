@@ -33,7 +33,9 @@ services:
         value: gemini-embedding-001
       - key: RATE_LIMIT_PER_HOUR
         value: "10"
-      - key: TRUSTED_PROXY_HOPS # Render's proxy appends the client IP to X-Forwarded-For
+      - key: CLIENT_IP_HEADER # set by Cloudflare (in front of Render) to the client IP
+        value: CF-Connecting-IP
+      - key: TRUSTED_PROXY_HOPS # fallback when that header is missing
         value: "1"
       - key: CACHE_TTL_DAYS
         value: "30"

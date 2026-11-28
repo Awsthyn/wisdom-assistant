@@ -89,15 +89,25 @@ def _bucket(address: _Address) -> str:
     return str(address)
 
 
-def client_key(forwarded_for: str | None, peer: str | None, trusted_hops: int) -> str:
+def client_key(
+    forwarded_for: str | None,
+    peer: str | None,
+    trusted_hops: int,
+    *,
+    edge_client_ip: str | None = None,
+) -> str:
     """The rate-limit identity of a request.
 
-    Proxies append the address they saw to `X-Forwarded-For`, so only the last
-    `trusted_hops` entries were written by infrastructure we trust; anything to
-    their left is whatever the client sent. With `trusted_hops = 1` (Render) the
-    last entry is the client. Unparseable values fall back to the socket peer.
+    `edge_client_ip` is the value of a header that the edge proxy always overwrites
+    with the address it saw (Cloudflare's `CF-Connecting-IP`, in front of Render);
+    when it holds a valid address it wins. Otherwise: proxies append the address
+    they saw to `X-Forwarded-For`, so only the last `trusted_hops` entries were
+    written by infrastructure we trust, and anything to their left is whatever the
+    client sent. Unparseable values fall back to the socket peer.
     """
     candidates: list[str] = []
+    if edge_client_ip:
+        candidates.append(edge_client_ip)
     if trusted_hops > 0 and forwarded_for:
         entries = [entry for entry in forwarded_for.split(",") if entry.strip()]
         if len(entries) >= trusted_hops:

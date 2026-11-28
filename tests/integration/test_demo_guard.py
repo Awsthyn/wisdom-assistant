@@ -14,7 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.books import BIBLE_BOOKS
 from app.db.models import Passage
-from app.dependencies import get_base_embedder, get_guard, get_llm, get_session
+from app.dependencies import (
+    get_base_embedder,
+    get_guard,
+    get_llm,
+    get_session,
+    get_settings_dep,
+)
 from app.llm import EmbedTask, LLMResponse, Message, QuotaExceededError, ToolCall
 from app.llm.fake import FakeProvider, hash_embedding
 from app.main import create_app
@@ -331,3 +337,33 @@ async def test_embedding_quota_error_is_recorded(
     async with demo_sessions() as session:
         source = (await session.execute(text("SELECT source FROM llm_quota_status"))).scalar()
     assert source == "embeddings"
+
+
+async def test_client_ip_header_separates_visitors_behind_one_proxy(
+    demo_sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """Protects the limit on Render; rejects all visitors sharing the proxy's single budget."""
+    demo = _Demo(demo_sessions, FakeProvider(), rate_limit=1)
+    demo.app.dependency_overrides[get_settings_dep] = lambda: make_settings(
+        rate_limit_per_hour=1, client_ip_header="CF-Connecting-IP"
+    )
+    proxy = {"X-Forwarded-For": "104.22.17.40"}  # the same edge address for everyone
+
+    async with demo.client() as client:
+        first = await client.post(
+            "/api/v1/chat",
+            json={"question": "off-topic one"},
+            headers={**proxy, "CF-Connecting-IP": "198.51.100.1"},
+        )
+        second = await client.post(
+            "/api/v1/chat",
+            json={"question": "off-topic two"},
+            headers={**proxy, "CF-Connecting-IP": "198.51.100.2"},
+        )
+        again = await client.post(
+            "/api/v1/chat",
+            json={"question": "off-topic three"},
+            headers={**proxy, "CF-Connecting-IP": "198.51.100.1"},
+        )
+
+    assert [first.status_code, second.status_code, again.status_code] == [200, 200, 429]

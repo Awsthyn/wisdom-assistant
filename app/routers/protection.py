@@ -21,6 +21,9 @@ async def enforce_rate_limit(request: Request, guard: DemoGuard, settings: Setti
         request.headers.get("x-forwarded-for"),
         request.client.host if request.client else None,
         settings.trusted_proxy_hops,
+        edge_client_ip=(
+            request.headers.get(settings.client_ip_header) if settings.client_ip_header else None
+        ),
     )
     decision = await guard.consume_rate_limit(client)
     if not decision.allowed:

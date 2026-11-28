@@ -134,3 +134,18 @@ def test_health_without_database_omits_quota() -> None:
     response = TestClient(create_app(make_settings(database_url=None))).get("/health")
 
     assert response.json() == {"status": "ok"}
+
+
+@pytest.mark.parametrize(
+    ("edge", "expected"),
+    [
+        ("198.51.100.23", "198.51.100.23"),  # the edge header wins over X-Forwarded-For
+        ("garbage", "104.22.17.40"),  # invalid: fall back to X-Forwarded-For
+        (None, "104.22.17.40"),  # missing: fall back to X-Forwarded-For
+    ],
+)
+def test_edge_client_ip_header_takes_precedence(edge: str | None, expected: str) -> None:
+    """Protects per-visitor limits behind Cloudflare; rejects keying everyone by an edge IP."""
+    forwarded = "203.0.113.9, 104.22.17.40"  # client-sent entry, then the Cloudflare edge
+
+    assert client_key(forwarded, "10.29.78.1", 1, edge_client_ip=edge) == expected

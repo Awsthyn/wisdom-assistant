@@ -209,10 +209,13 @@ Postgres (migration `0003`), because Render Free restarts the process and loses 
 
 - **Rate limit.** `RATE_LIMIT_PER_HOUR` (10) requests per client IP per fixed one-hour
   window, shared by `/chat` and `/agent`. The 11th gets `429` with a `Retry-After`
-  header and a message saying when to try again. The IP comes from `X-Forwarded-For`:
-  proxies append the address they saw, so only the last `TRUSTED_PROXY_HOPS` (1 on
-  Render) entries are trusted and anything a client prepends is ignored; invalid values
-  fall back to the socket address, and IPv6 clients are grouped by `/64`. `/search` is
+  header and a message saying when to try again. On Render the client IP comes from
+  `CF-Connecting-IP` (`CLIENT_IP_HEADER`), which Cloudflare, in front of Render,
+  overwrites with the address it saw; `X-Forwarded-For` there ends in Cloudflare and
+  Render addresses, so keying on it would put every visitor in one bucket. Without that
+  header, only the last `TRUSTED_PROXY_HOPS` entries of `X-Forwarded-For` are trusted
+  (anything a client prepends is ignored), then the socket address. IPv6 clients are
+  grouped by `/64`. `/search` is
   not rate limited (it costs at most one embedding).
 - **Answer cache.** Key = SHA-256 of (mode, normalized question, provider, model);
   normalized means lowercase, single spaces and no final punctuation, so

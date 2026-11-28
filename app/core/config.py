@@ -53,9 +53,13 @@ class Settings(BaseSettings):
     # Public-demo protection (state lives in Postgres: Render Free restarts lose memory).
     # Requests per client IP per fixed one-hour window, shared by /chat and /agent.
     rate_limit_per_hour: int = Field(default=10, ge=1)
-    # How many proxies in front of the app append to X-Forwarded-For (Render: 1).
-    # 0 ignores the header and uses the socket peer address.
+    # How many trusted proxies append to X-Forwarded-For (fallback when the header
+    # below is not set). 0 ignores X-Forwarded-For and uses the socket peer address.
     trusted_proxy_hops: int = Field(default=1, ge=0, le=5)
+    # A header the edge proxy always overwrites with the client address; it takes
+    # precedence over X-Forwarded-For. On Render (behind Cloudflare): CF-Connecting-IP.
+    # Leave empty where no such proxy is in front, or clients could spoof it.
+    client_ip_header: str = ""
     # Cached answers and query embeddings are reused for this many days.
     cache_ttl_days: int = Field(default=30, ge=1)
     # Gemini's free-tier daily quota resets at midnight Pacific time.
